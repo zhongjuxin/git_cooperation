@@ -79,6 +79,66 @@ Agent 默认可以执行只读检查、任务内修改和本地验证；只有�
 
 ## 3. 仓库状态与首次接入
 
+### 3.0 首次使用：身份与认证
+
+新电脑、新账号第一次操作 Git，先完成一次性全局配置：
+
+```bash
+git --version
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+git config --global init.defaultBranch main
+```
+
+**身份**：Commit 作者信息用于追踪修改和沟通。团队成员各自使用自己的姓名和邮箱，不使用 `AI`、`Codex`、`root`、共享邮箱或虚假身份冒充负责人（规则见 §2.1）。单个仓库需要不同身份时，在该仓库内去掉 `--global` 设置。
+
+**连接方式**：
+
+| 方式 | Remote 示例 | 适合情况 |
+|---|---|---|
+| SSH | `git@github.com:organization/repository.git` | 长期开发，配置一次后免密；团队默认推荐 |
+| HTTPS | `https://github.com/organization/repository.git` | 临时环境，或网络策略只允许 HTTPS |
+
+GitHub 不接受账号密码作为 Git HTTPS 密码，HTTPS 通过凭据管理器、浏览器登录或 Personal Access Token 完成认证。
+
+**SSH 密钥**：
+
+```bash
+ssh-keygen -t ed25519 -C "you@example.com"
+```
+
+接受默认路径并设置口令。私钥 `~/.ssh/id_ed25519` 只保留在本机，不得上传或发送给他人；只把公钥 `~/.ssh/id_ed25519.pub` 的内容添加到 GitHub：
+
+```text
+GitHub → Settings → SSH and GPG keys → New SSH key
+```
+
+查看公钥：
+
+```bash
+# Windows PowerShell
+Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub
+# Ubuntu/Linux
+cat ~/.ssh/id_ed25519.pub
+```
+
+测试连接：
+
+```bash
+ssh -T git@github.com
+```
+
+首次连接可能要求确认 GitHub 主机指纹，应与 GitHub 官方公布的指纹核对，不要在来源不明的网络环境中直接接受。
+
+**Remote 地址切换**：SSH 与 HTTPS 互转或迁移时：
+
+```bash
+git remote -v
+git remote set-url origin git@github.com:organization/repository.git
+```
+
+修改 Remote 属于远端写操作，Agent 必须获得明确授权后才能执行（见 §2.4）。
+
 ### 3.1 GitHub 有仓库，本地没有代码
 
 使用 Clone（克隆）：

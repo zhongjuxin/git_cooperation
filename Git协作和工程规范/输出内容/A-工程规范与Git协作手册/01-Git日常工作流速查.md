@@ -12,7 +12,71 @@ git remote -v
 
 如果看到不属于本次任务的修改、未跟踪文件、秘密、日志或构建产物，先停止并确认。不要为了开始工作自动执行 `stash`、`reset`、`clean` 或删除文件。
 
-## 1. 从 GitHub 下载项目
+## 1. 首次接入：环境初始化
+
+新电脑、新账号第一次操作 Git 时，先完成一次性环境准备，已完成可跳过。
+
+### 检查 Git 是否安装
+
+```bash
+git --version
+```
+
+未安装：Windows 用 `winget install Git.Git` 或到 git-scm.com 下载；Ubuntu/Linux 用 `sudo apt install git`。
+
+### 配置个人身份（每个账号一次）
+
+```bash
+git config --global user.name "Zhang San"
+git config --global user.email "zhangsan@example.com"
+git config --global init.defaultBranch main
+```
+
+Commit 作者信息使用你自己的姓名和邮箱，不要让整个团队共用一个身份；某个仓库需要不同身份时，进入该仓库去掉 `--global` 再设置。
+
+### 选择连接方式：SSH 或 HTTPS
+
+| 方式 | Remote 示例 | 适用 |
+|---|---|---|
+| SSH | `git@github.com:ORG/REPO.git` | 长期开发默认，配置一次后免密 |
+| HTTPS | `https://github.com/ORG/REPO.git` | 临时环境，或网络策略只允许 HTTPS |
+
+GitHub 不接受“账号+密码”作为 Git 密码；HTTPS 通过凭据管理器、浏览器登录或 Personal Access Token 完成认证。
+
+### 生成并添加 SSH 密钥
+
+Windows PowerShell 与 Ubuntu/Linux 都可使用：
+
+```bash
+ssh-keygen -t ed25519 -C "zhangsan@example.com"
+```
+
+接受默认路径并设置口令。私钥 `~/.ssh/id_ed25519` 不要发给任何人，只把公钥上传：
+
+```bash
+# Windows PowerShell
+Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub
+# Ubuntu/Linux
+cat ~/.ssh/id_ed25519.pub
+```
+
+把公钥内容粘贴到 GitHub → Settings → SSH and GPG keys → New SSH key，然后测试：
+
+```bash
+ssh -T git@github.com
+```
+
+首次连接要求确认 GitHub 主机指纹，应与 GitHub 官方公布的指纹核对后再接受。
+
+### 验证
+
+```bash
+git config user.name
+git config user.email
+git clone git@github.com:ORG/REPO.git
+```
+
+## 2. 从 GitHub 下载项目
 
 ### GitHub 已有仓库，本地没有代码
 
@@ -54,7 +118,7 @@ git push -u origin main
 git remote set-url origin git@github.com:ORG/NEW-REPO.git
 ```
 
-## 2. 从最新 `develop` 开始一个任务
+## 3. 从最新 `develop` 开始一个任务
 
 多人、长期维护、部署或软硬件项目通常使用 `main + develop`。小工具可能只有 `main`；不要擅自创建 `develop`。
 
@@ -66,7 +130,7 @@ git switch -c feat/<short-topic>
 
 分支前缀建议：`feat/` 新功能、`fix/` 修复、`refactor/` 重构、`test/` 测试、`docs/` 文档、`chore/` 维护、`hotfix/` 稳定版紧急修复。
 
-## 3. `branch`、`switch` 和 `switch -c` 的区别
+## 4. `branch`、`switch` 和 `switch -c` 的区别
 
 | 命令 | 创建？ | 切换？ | 结果 |
 |---|---:|---:|---|
@@ -76,7 +140,7 @@ git switch -c feat/<short-topic>
 | `git switch -c feat/demo` | 是 | 是 | 创建并立即切换，日常最常用 |
 | `git checkout -b feat/demo` | 是 | 是 | 旧式写法；新文档优先使用 `switch -c` |
 
-## 4. 修改、暂存和 Commit
+## 5. 修改、暂存和 Commit
 
 ```bash
 git status
@@ -92,7 +156,7 @@ git commit -m "fix(module): 修复超时后资源未释放"
 
 Commit 格式：`<type>(<scope>): <中文简述>`。一个 Commit 对应一个可以独立说明、审核、验证和回退的逻辑目的；实现、不可分割的测试、配置和文档可以在一起，不按文件数量机械拆分。
 
-## 5. 推送个人分支和创建 PR
+## 6. 推送个人分支和创建 PR
 
 远端写操作需要明确授权。获得授权后：
 
@@ -102,7 +166,7 @@ git push -u origin feat/<short-topic>
 
 然后在 GitHub 创建 Pull Request（PR，请求把分支合入共享分支），填写背景、修改、未修改内容、风险、验证、文档和回滚方式。普通开发分支默认使用 **Squash and merge（压缩合并）** 合入 `develop`：一个 PR 的多个过程性 Commit 在 `develop` 中成为一个清晰 Commit。
 
-## 6. 更新本地分支：`fetch`、`pull` 和 `--ff-only`
+## 7. 更新本地分支：`fetch`、`pull` 和 `--ff-only`
 
 ```bash
 git fetch origin
@@ -129,7 +193,7 @@ git pull --ff-only origin develop
 本地 A─B─E，远端 A─B─C → 命令停止，先判断 E 应该如何处理
 ```
 
-## 7. 本地合并另一个分支
+## 8. 本地合并另一个分支
 
 ```bash
 git switch develop
@@ -139,7 +203,7 @@ git merge --no-ff feat/<short-topic>
 
 `merge` 会把两个历史合到当前分支；执行前确认当前分支是“接收修改”的分支。团队通过 GitHub PR 时，优先使用页面上的 Squash and merge，而不是在共享分支直接合并。
 
-## 8. 解决冲突
+## 9. 解决冲突
 
 ```bash
 git status
@@ -164,7 +228,7 @@ git rebase --abort
 
 不确定哪一方应保留时停止并询问，不能盲目选 `ours` 或 `theirs`。
 
-## 9. 本地取消或恢复修改（高风险）
+## 10. 本地取消或恢复修改（高风险）
 
 | 目标 | 命令 | 说明 |
 |---|---|---|
@@ -178,7 +242,7 @@ git rebase --abort
 
 `reset --hard`、`clean -fd`、Force Push 和删除分支都不是普通“整理工作区”命令。
 
-## 10. 日常完成检查
+## 11. 日常完成检查
 
 ```bash
 git diff --check
@@ -189,7 +253,7 @@ git log --oneline --decorate -n 5
 
 确认没有秘密、日志、缓存、构建产物、大文件和无关修改；报告实际运行过的检查，不要把“应该通过”写成“已通过”。
 
-## 11. 记录文件的快速判断
+## 12. 记录文件的快速判断
 
 - Commit：写代码具体改变了什么。
 - PR：写这批修改为什么合入、怎样验证、有什么风险。

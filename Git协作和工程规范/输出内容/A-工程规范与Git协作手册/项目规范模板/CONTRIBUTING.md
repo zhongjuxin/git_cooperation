@@ -4,6 +4,8 @@
 
 ## 开始任务
 
+首次接入（SSH、Git 身份、环境初始化）的完整说明见团队手册；开始修改前在本机先做身份与环境检查：
+
 ```bash
 git status --short
 git branch --show-current
