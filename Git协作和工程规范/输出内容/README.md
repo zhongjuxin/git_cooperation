@@ -24,7 +24,9 @@
 - 不自动扩大 Commit、Push、PR、合并、部署或破坏性操作的权限；
 - 详细步骤按需读取 `references/`。
 
-入口：[B-Agent-Git协作Skill/git-team-workflow/SKILL.md](B-Agent-Git协作Skill/git-team-workflow/SKILL.md)
+入口：[B-Agent-Git协作Skill/.agents/skills/git-team-workflow/SKILL.md](B-Agent-Git协作Skill/.agents/skills/git-team-workflow/SKILL.md)
+
+复制方法：[将 Skill 复制到项目](B-Agent-Git协作Skill/复制到项目.md)
 
 ## 文件边界
 
