@@ -1,0 +1,6 @@
+interface:
+  display_name: "Git Team Workflow"
+  short_description: "遵循团队 Git 提交、分支与发布规范"
+  default_prompt: "Use $git-team-workflow to review the repository workflow and prepare a safe, scoped change."
+policy:
+  allow_implicit_invocation: true

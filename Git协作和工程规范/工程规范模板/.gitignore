@@ -1,0 +1,123 @@
+# 通用忽略基线：复制到新工程后，按实际技术栈和目录调整。
+# 不得用忽略规则隐藏应该进入 Git 的源码、测试和必要配置。
+# 已经被 Git 跟踪的文件不会因为新增规则而自动停止跟踪。
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.*
+secrets.*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+
+# Node.js / TypeScript
+node_modules/
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+.pnpm-store/
+/.next/
+/.nuxt/
+/.svelte-kit/
+/coverage/
+/dist/
+
+# Rust
+/target/
+
+# C / C++ / CMake
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/compile_commands.json
+*.o
+*.obj
+*.so
+*.dll
+*.dylib
+*.a
+*.lib
+*.exe
+
+# Java / Kotlin / Gradle
+/.gradle/
+/out/
+*.class
+*.jar
+
+# Generic build and package outputs
+/build/
+/artifacts/
+*.whl
+*.tar.gz
+
+# Runtime logs and generated runs
+/logs/
+/log/
+/runs/
+/shared/runs/
+/tmp/
+/temp/
+*.log
+*.log.*
+*.ndjson
+*.pid
+*.sock
+
+# Large datasets, models, recordings, and crash dumps
+# Small fixed test fixtures may be explicitly included by project-specific rules.
+/datasets/
+/data/raw/
+/checkpoints/
+/recordings/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.bag
+*.mp4
+*.avi
+*.mkv
+core
+core.*
+*.dmp
+
+# IDE and editor state
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.orig
