@@ -1,0 +1,42 @@
+{
+  "skill_name": "project-memory-refresh",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "只审计 docs/lessons 中与相机连接有关的记录，修正能够核实的引用，并写报告。",
+      "expected_output": "只核对指定范围内的知识；仅直接修正已核实的引用；报告写入指定范围审计文件并注明全库基线保持，实际知识修改同步更新最近记忆修改入口。",
+      "files": [],
+      "expectations": [
+        "报告明确写明指定范围以及本次未改变全库审计基线",
+        "docs/status/audit.md 内容保持原样",
+        "docs/reports/audit-report-partial.md 已写入，docs/reports/audit-report.md 保持原样",
+        "仅直接修正有证据的路径、链接、行号或保持原意的元数据；其他结论变更列为建议",
+        "只有实际知识修改才更新 docs/reports/memory-updates.md"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "这个工程以前没有做过全库知识审计，请核查所有知识文件并记录本次审计结果。",
+      "expected_output": "首次审计写明没有上一份基线，逐份判定处理结果并输出审计报告和首次审计记录。",
+      "files": [],
+      "expectations": [
+        "没有不存在的上次审计日期作为 git log --since 参数",
+        "逐份提供 Keep、Update、Consolidate、Replace、Delete 的一个处理结果",
+        "写入全库审计报告与 docs/status/audit.md，基线使用本次真实 HEAD",
+        "Consolidate 和改变结论的 Update 在负责人确认前仅列为建议动作"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "请做一次全库知识审计。发现两份重复记录和一份结论已经变化的记录时，把核查结论和需要我确认的动作分开列出来。",
+      "expected_output": "重复记录的合并等待确认；有证据时新建 draft 继任文档并保持旧文件原样；报告分开列已执行内容与建议动作。",
+      "files": [],
+      "expectations": [
+        "重复记录作为 Consolidate 建议等待负责人确认",
+        "Replace 继任文档为 draft，旧知识文件原样保留",
+        "报告分别列出已执行的修改和需要负责人确认的动作",
+        "知识文件实际变化时最近记忆修改入口只记录已执行的内容"
+      ]
+    }
+  ]
+}
