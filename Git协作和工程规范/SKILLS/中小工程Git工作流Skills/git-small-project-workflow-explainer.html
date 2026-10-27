@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中小工程 Git 工作流 · 图解</title>
+<meta name="description" content="git-small-project-workflow 的图解：授权四层、记录深度、验证强度、提交与归档、部署步骤。">
+<style>
+:root{
+  --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Noto Sans Mono CJK SC", "Microsoft YaHei", monospace;
+  --r-sm: .2rem;
+  --r-md: .5rem;
+  --r-lg: 1rem;
+  --r-pill: 999px;
+  --ease: 160ms cubic-bezier(.2,.7,.3,1);
+}
+
+html[data-theme="dark"]{
+  --canvas:#020617; --mask:#0F172A; --mask-2:#0B1424;
+  --ink:#FFFFFF; --muted:#94A3B8; --dim:#475569; --border:#1E293B; --line:#1E293B;
+  --tint: rgba(148,163,184,.06);
+  --frontend:#22D3EE; --backend:#34D399; --database:#A78BFA;
+  --cloud:#FBBF24; --security:#FB7185; --messagebus:#FB923C; --external:#94A3B8;
+  --grid: rgba(148,163,184,.05);
+}
+html[data-theme="light"]{
+  --canvas:#F5F7FA; --mask:#FFFFFF; --mask-2:#FAFBFD;
+  --ink:#0B1220; --muted:#4B5A6E; --dim:#8B9AAC; --border:#E2E8F0; --line:#E2E8F0;
+  --tint: rgba(11,18,32,.035);
+  --frontend:#0891B2; --backend:#059669; --database:#7C3AED;
+  --cloud:#B45309; --security:#E11D48; --messagebus:#EA580C; --external:#64748B;
+  --grid: rgba(11,18,32,.04);
+}
+
+*{ box-sizing: border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0; background:var(--canvas); color:var(--ink);
+  font-family:var(--mono); font-size:13px; line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{ background: color-mix(in srgb, var(--frontend) 30%, transparent); }
+a{ color:inherit; text-decoration:none; }
+
+.topbar{
+  position:sticky; top:0; z-index:50;
+  display:flex; align-items:center; gap:12px;
+  height:52px; padding:0 clamp(16px,3vw,32px);
+  background:var(--canvas); border-bottom:1px solid var(--border);
+}
+.brand{ display:flex; align-items:center; gap:9px; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+.brand .mark{ width:14px; height:14px; border:1px solid var(--frontend); border-radius:var(--r-sm); position:relative; }
+.brand .mark::after{ content:""; position:absolute; inset:3px; background:var(--frontend); border-radius:1px; }
+.brand b{ color:var(--ink); font-weight:600; letter-spacing:.06em; }
+
+.theme-btn{
+  margin-left:auto; display:inline-flex; align-items:center; gap:7px;
+  height:32px; padding:0 11px;
+  background:var(--mask); color:var(--ink);
+  border:1px solid var(--border); border-radius:var(--r-md);
+  font-family:var(--mono); font-size:10px; font-weight:600;
+  letter-spacing:.1em; text-transform:uppercase; cursor:pointer;
+  transition:border-color var(--ease), background var(--ease);
+}
+.theme-btn:hover{ border-color:color-mix(in srgb, var(--frontend) 55%, var(--border)); }
+.theme-btn:focus-visible{ outline:2px solid var(--frontend); outline-offset:2px; }
+.theme-btn svg{ width:13px; height:13px; }
+
+.progress{ position:fixed; top:52px; left:0; height:1px; width:0; background:var(--frontend); z-index:51; }
+
+.hero{
+  border-bottom:1px solid var(--border);
+  background:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px) 0 0 / 56px 56px;
+}
+.hero-in{ max-width:1060px; margin:0 auto; padding:clamp(34px,5vw,60px) clamp(16px,3vw,32px) clamp(26px,3.5vw,40px); }
+.eyebrow{
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:9.5px; font-weight:600; letter-spacing:.15em; text-transform:uppercase; color:var(--muted);
+  border:1px solid var(--border); border-radius:var(--r-pill); background:var(--mask); padding:4px 9px;
+}
+.eyebrow i{ width:5px; height:5px; border-radius:50%; background:var(--backend); }
+h1{ margin:18px 0 0; font-size:clamp(1.75rem,4vw,2.4rem); font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+h1 span{ color:var(--frontend); }
+.sub{ margin:10px 0 0; font-size:13px; color:var(--muted); }
+.legend{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:20px; font-size:10px; color:var(--dim); }
+.legend span{ display:inline-flex; align-items:center; gap:5px; }
+.legend i{ width:6px; height:6px; border-radius:1px; }
+
+main{ max-width:1060px; margin:0 auto; padding:0 clamp(16px,3vw,32px) 80px; }
+
+section{ padding:52px 0 0; }
+section:first-child{ padding-top:40px; }
+.sec-head{ display:flex; align-items:baseline; gap:12px; margin-bottom:6px; }
+.sec-head .num{ font-size:10px; font-weight:700; color:var(--frontend); letter-spacing:.1em; }
+.sec-head h2{ margin:0; font-size:15px; font-weight:600; letter-spacing:0; }
+.sec-head .rule{ flex:1; height:1px; background:var(--border); }
+.cap{ margin:0 0 14px; font-size:11.5px; color:var(--muted); }
+
+.diagram{
+  background:var(--mask); border:1px solid var(--border); border-radius:var(--r-lg);
+  padding:20px 16px; overflow:auto;
+  display:flex; align-items:center; justify-content:center;
+  min-height:120px;
+}
+.diagram svg{ max-width:100%; height:auto; }
+.diagram .statediagram .nodeLabel,
+.diagram .statediagram .nodeLabel p,
+.diagram .statediagram .transitionLabel,
+.diagram .statediagram .edgeLabel,
+.diagram .statediagram text{ color:var(--ink) !important; fill:var(--ink) !important; }
+.diagram.portrait{ max-width:720px; margin:0 auto; }
+
+.strip{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.lvl{
+  background:var(--mask); border:1px solid var(--border); border-radius:var(--r-lg);
+  padding:14px 14px 15px;
+}
+.lvl .top{ display:flex; align-items:center; justify-content:space-between; }
+.lvl .tag{
+  width:22px; height:22px; display:grid; place-items:center;
+  border:1px solid var(--c); border-radius:var(--r-sm);
+  font-size:11px; font-weight:700; color:var(--c);
+}
+.lvl .sev{ display:flex; gap:3px; }
+.lvl .sev i{ width:11px; height:3px; border-radius:1px; background:var(--border); }
+.lvl .sev i.on{ background:var(--c); }
+.lvl h3{ margin:10px 0 0; font-size:12.5px; font-weight:600; }
+.lvl p{ margin:2px 0 0; font-size:10px; color:var(--dim); }
+
+.chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.chip{
+  display:inline-flex; align-items:center; gap:6px;
+  border:1px solid var(--border); border-radius:var(--r-pill); background:var(--mask);
+  padding:3px 9px; font-size:10px; color:var(--muted);
+}
+.chip i{ width:5px; height:5px; border-radius:50%; background:var(--c,var(--dim)); }
+
+.prompt{ position:relative; background:var(--mask); border:1px solid var(--border); border-radius:var(--r-lg); }
+.prompt pre{
+  margin:0; padding:20px 18px;
+  font-family:var(--mono); font-size:11.5px; line-height:1.85; color:var(--muted);
+  white-space:pre-wrap; word-break:break-word;
+}
+.prompt pre b{ color:var(--ink); font-weight:600; }
+.prompt pre i{ font-style:normal; color:var(--frontend); }
+.copy-btn{
+  position:absolute; top:10px; right:10px;
+  height:26px; padding:0 10px;
+  background:var(--mask-2); color:var(--muted);
+  border:1px solid var(--border); border-radius:var(--r-md);
+  font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:.08em;
+  cursor:pointer; transition:border-color var(--ease), color var(--ease);
+}
+.copy-btn:hover{ border-color:var(--frontend); color:var(--ink); }
+.copy-btn:focus-visible{ outline:2px solid var(--frontend); outline-offset:2px; }
+.copy-btn.ok{ border-color:var(--backend); color:var(--backend); }
+
+.tbl-wrap{ border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; background:var(--mask); }
+table{ width:100%; border-collapse:collapse; font-size:11.5px; }
+tbody td{ padding:9px 14px; border-bottom:1px solid var(--border); color:var(--muted); }
+tbody tr:last-child td{ border-bottom:none; }
+tbody td:first-child{ color:var(--ink); font-weight:600; width:34%; white-space:nowrap; }
+
+.evals{ display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; }
+.ev{ background:var(--mask); display:flex; align-items:center; gap:9px; padding:8px 12px; font-size:10px; color:var(--muted); }
+.ev b{ color:var(--dim); font-weight:700; font-size:9px; }
+
+.notes{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px; }
+.note{ background:var(--mask); border:1px solid var(--border); border-left:2px solid var(--c); border-radius:var(--r-md); padding:9px 11px; font-size:10.5px; color:var(--muted); }
+
+.two{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.box{ background:var(--mask); border:1px solid var(--border); border-radius:var(--r-lg); padding:14px 16px; }
+.box h3{ margin:0 0 8px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--c); }
+.box ul{ margin:0; padding-left:15px; font-size:11px; color:var(--muted); line-height:1.9; }
+
+footer{ border-top:1px solid var(--border); background:var(--mask-2); }
+.foot{ max-width:1060px; margin:0 auto; padding:20px clamp(16px,3vw,32px) 30px; font-size:10px; color:var(--dim); line-height:1.9; }
+.foot b{ color:var(--muted); font-weight:600; }
+
+@media (max-width:760px){
+  .strip{ grid-template-columns:repeat(2,1fr); }
+  .notes{ grid-template-columns:1fr 1fr; }
+  .two{ grid-template-columns:1fr; }
+  .evals{ grid-template-columns:1fr; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{ animation:none !important; transition:none !important; }
+  html{ scroll-behavior:auto; }
+}
+
+@media print{
+  .topbar,.theme-btn,.progress{ display:none !important; }
+  html[data-theme]{ --canvas:#fff; --mask:#fff; --mask-2:#fff; --ink:#000; --muted:#333; --dim:#777; --border:#ccc; }
+  section{ page-break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<div class="topbar">
+  <div class="brand"><span class="mark"></span><span><b>git-small-project-workflow</b></span></div>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="切换主题，快捷键 T">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4.2"/>
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+    </svg>
+    <span id="themeLabel">Light</span>
+  </button>
+</div>
+
+<header class="hero">
+  <div class="hero-in">
+    <div class="eyebrow"><i></i>skill 图解 · 2026-10-26 修订</div>
+    <h1>中小工程 <span>Git</span> 工作流</h1>
+    <p class="sub">四层授权、两份记录、四级风险。</p>
+    <div class="legend">
+      <span><i style="background:var(--cloud)"></i>判定</span>
+      <span><i style="background:var(--database)"></i>记录</span>
+      <span><i style="background:var(--frontend)"></i>执行</span>
+      <span><i style="background:var(--messagebus)"></i>验证</span>
+      <span><i style="background:var(--backend)"></i>提交</span>
+      <span><i style="background:var(--security)"></i>边界</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <div class="sec-head"><span class="num">00</span><h2>先装进项目</h2><span class="rule"></span></div>
+    <p class="cap">复制下面这段，把第一行换成你本地的 Skill 目录，直接发给 Agent；新项目与已有项目都适用。</p>
+    <div class="prompt">
+      <button class="copy-btn" id="copyBtn" type="button">复制</button>
+      <pre id="promptText">Skill 源目录：{粘贴你本地这个 Skill 的路径}
+
+把 <b>git-small-project-workflow</b> 装进当前项目，缺的配套文件一并建好。
+
+1 复制 Skill 本体
+   把源目录里的 <i>SKILL.md</i>、<i>references/task-records.md</i>、<i>evals.json</i> 复制到
+   <i>.agents/skills/git-small-project-workflow/</i>，保持目录结构与文件名。
+   核对 frontmatter 的 name 与目录名一致，references 的相对引用能对上。
+
+2 合并项目规则
+   读源目录的 <i>AGENTS.snippet.md</i>。
+   已有 AGENTS.md 就逐节整合，同类条款合成一个版本，不覆盖其他内容；
+   没有就新建 AGENTS.md 写入。技能位置填 .agents/skills/git-small-project-workflow。
+   其余项目项按实际情况填，没有的保持未配置，不要照抄示例。
+
+3 处理旧规则
+   项目里若有 module-gate-lite 之类的设计门禁，在原条款处改写：
+   设计检查并入同一份 Plan，取消每次编码前的重复确认。没有这类规则就跳过。
+
+4 建缺失的配套文件
+   VERSION       没有就建，版本号取项目已有的权威来源；读不到写 0.1.0 并注明待确认
+   CHANGELOG.md  没有就建，只写「## 开发中」，不编造历史条目
+   TODO.md       没有就建，只写标题；没有已确认债务就不编条目
+   .scratch/     没有就建，并按项目忽略策略确认是否纳入版本管理
+
+5 汇报
+   列出新增与修改的文件；说明 Skill 的加载路径、AGENTS.md 合并了哪几节、
+   哪些项目约定仍未配置。先不要提交，等我确认。</pre>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">01</span><h2>全流程</h2><span class="rule"></span></div>
+    <p class="cap">三个岔路口：请求类型、任务复杂度、完成条件。</p>
+    <div class="diagram portrait" data-src="d1"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">02</span><h2>授权四层</h2><span class="rule"></span></div>
+    <p class="cap">本地提交自动完成，换会话不重新审批同一方案。</p>
+    <div class="diagram" data-src="d2"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">03</span><h2>记录深度</h2><span class="rule"></span></div>
+    <p class="cap">三条判据命中任一，建立 Plan 与 Progress。</p>
+    <div class="diagram" data-src="d3"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">04</span><h2>设计检查</h2><span class="rule"></span></div>
+    <p class="cap">四个问题写进同一份 Plan，方案不变不重复确认。</p>
+    <div class="diagram" data-src="d4"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">05</span><h2>验证强度</h2><span class="rule"></span></div>
+    <p class="cap">按后果取最高等级，实现完成不能代替验收通过。</p>
+    <div class="strip">
+      <div class="lvl" style="--c:var(--external)">
+        <div class="top"><span class="tag">A</span><span class="sev"><i class="on"></i><i></i><i></i><i></i></span></div>
+        <h3>文档</h3><p>链接与格式检查</p>
+      </div>
+      <div class="lvl" style="--c:var(--frontend)">
+        <div class="top"><span class="tag">B</span><span class="sev"><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+        <h3>代码</h3><p>行为测试与静态检查</p>
+      </div>
+      <div class="lvl" style="--c:var(--cloud)">
+        <div class="top"><span class="tag">C</span><span class="sev"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+        <h3>配置与接口</h3><p>接口验证与文档同步</p>
+      </div>
+      <div class="lvl" style="--c:var(--security)">
+        <div class="top"><span class="tag">D</span><span class="sev"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+        <h3>设备与部署</h3><p>离线验证与真机验收</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip" style="--c:var(--backend)"><i></i>已通过</span>
+      <span class="chip" style="--c:var(--security)"><i></i>验证失败</span>
+      <span class="chip" style="--c:var(--messagebus)"><i></i>无法启动</span>
+      <span class="chip" style="--c:var(--external)"><i></i>未执行</span>
+      <span class="chip" style="--c:var(--dim)"><i></i>不适用</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">06</span><h2>分支与提交</h2><span class="rule"></span></div>
+    <p class="cap">一个 Commit 对应一个可回退的目的。</p>
+    <div class="diagram" data-src="d6"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">07</span><h2>收尾顺序</h2><span class="rule"></span></div>
+    <p class="cap">文档先同步，暂存逐个文件，提交最后发生。</p>
+    <div class="diagram" data-src="d7"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">08</span><h2>任务状态与归档</h2><span class="rule"></span></div>
+    <p class="cap">阶段完成仍保持活动目录，全部验收通过才加前缀。</p>
+    <div class="diagram" data-src="d8"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">09</span><h2>事实归属</h2><span class="rule"></span></div>
+    <p class="cap">每类事实只在一处维护。</p>
+    <div class="tbl-wrap">
+      <table>
+        <tbody>
+          <tr><td>Plan</td><td>范围、设计与验收编号</td></tr>
+          <tr><td>Progress</td><td>当前状态与验证证据</td></tr>
+          <tr><td>CHANGELOG</td><td>相对上一版本的累计变化</td></tr>
+          <tr><td>Commit 正文</td><td>本次目的与验证结论</td></tr>
+          <tr><td>TODO</td><td>后续债务与完成条件</td></tr>
+          <tr><td>正式文档</td><td>当前行为与使用方式</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">10</span><h2>边界场景</h2><span class="rule"></span></div>
+    <p class="cap">十四种最容易含糊的情形，尚未全部执行。</p>
+    <div class="evals">
+      <div class="ev"><b>01</b>tests-and-internal-debt</div>
+      <div class="ev"><b>02</b>shared-module-and-cumulative-entry</div>
+      <div class="ev"><b>03</b>current-state-and-evidence</div>
+      <div class="ev"><b>04</b>maintenance-topics-and-independent-changes</div>
+      <div class="ev"><b>05</b>local-fix-with-existing-user-content</div>
+      <div class="ev"><b>06</b>approved-phase-resumption</div>
+      <div class="ev"><b>07</b>new-complex-task-records</div>
+      <div class="ev"><b>08</b>plan-delivery-is-not-implementation-completion</div>
+      <div class="ev"><b>09</b>tracked-task-archive-and-links</div>
+      <div class="ev"><b>10</b>ignored-scratch-and-durable-records</div>
+      <div class="ev"><b>11</b>local-completion-versus-required-device-acceptance</div>
+      <div class="ev"><b>12</b>project-policy-and-portability</div>
+      <div class="ev"><b>13</b>unknown-staging-and-failed-closure</div>
+      <div class="ev"><b>14</b>production-integration-and-task-reopening</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">11</span><h2>部署</h2><span class="rule"></span></div>
+    <p class="cap">四步放入项目，两项核对不能省。</p>
+    <div class="diagram" data-src="d9"></div>
+    <div class="notes">
+      <div class="note" style="--c:var(--security)">目录名与 name 一致</div>
+      <div class="note" style="--c:var(--security)">references 目录一起复制</div>
+      <div class="note" style="--c:var(--security)">项目规则逐项合并</div>
+      <div class="note" style="--c:var(--security)">旧门禁条款明确改写</div>
+    </div>
+    <div class="diagram" data-src="d10" style="margin-top:8px"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">12</span><h2>适用边界</h2><span class="rule"></span></div>
+    <p class="cap">维护者少、改动触及设备时适用。</p>
+    <div class="two">
+      <div class="box" style="--c:var(--backend)">
+        <h3>适用</h3>
+        <ul>
+          <li>维护者一到三人</li>
+          <li>代码规模中等</li>
+          <li>改动触及设备与部署</li>
+          <li>需要跨会话接续</li>
+        </ul>
+      </div>
+      <div class="box" style="--c:var(--security)">
+        <h3>不适用</h3>
+        <ul>
+          <li>多人并行的大型仓库</li>
+          <li>强合规留痕的交付</li>
+          <li>需要长期多分支并行</li>
+          <li>依赖自动发布流水线</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="foot">
+    <b>依据</b> git-small-project-workflow/SKILL.md、references/task-records.md、AGENTS.snippet.md、evals.json ·
+    视觉规则取自 archify/DESIGN.md · 图表由 Mermaid 渲染，<b>T</b> 切换主题
+  </div>
+</footer>
+
+<script type="text/mermaid" id="d1">
+flowchart TD
+  a1{请求类型} -->|只读| a2[评审回答]
+  a1 -->|写计划| a3[Plan 初稿]
+  a1 -->|实施| a4[基线核对]
+  a4 --> a5{任务复杂度}
+  a5 -->|多阶段 或 跨模块| a6[Plan 与 Progress]
+  a5 -->|单点修改| a7[一句话说明]
+  a6 --> b1[设计检查]
+  a7 --> b1
+  b1 --> b2[实施与验证] --> b3{完成条件}
+  b3 -->|未满足| b2
+  b3 -->|满足| c1[同步文档 暂存 提交]
+  c1 --> c2{整体完成}
+  c2 -->|是| c3[_done_ 归档]
+  c2 -->|否| c4[保持活动]
+  classDef cy fill:{{cloud}}1f,stroke:{{cloud}},color:{{ink}}
+  classDef vi fill:{{database}}1f,stroke:{{database}},color:{{ink}}
+  classDef fr fill:{{frontend}}1f,stroke:{{frontend}},color:{{ink}}
+  classDef or fill:{{messagebus}}1f,stroke:{{messagebus}},color:{{ink}}
+  classDef gr fill:{{backend}}1f,stroke:{{backend}},color:{{ink}}
+  classDef ex fill:{{external}}14,stroke:{{dim}},color:{{muted}}
+  class a1,a5,c2 cy
+  class a6,a7,c3 vi
+  class b1,b2 fr
+  class b3 or
+  class c1 gr
+  class a2,a3,a4,c4 ex
+</script>
+
+<script type="text/mermaid" id="d2">
+flowchart LR
+  l0[L0 只读] --> l1[L1 计划] --> l2[L2 实施与提交] --> gate{外部授权} --> r0[Push PR] --> r1[Tag Release] --> r2[部署 真机]
+  classDef ex fill:{{external}}14,stroke:{{dim}},color:{{muted}}
+  classDef gr fill:{{backend}}1f,stroke:{{backend}},color:{{ink}}
+  classDef rs fill:{{security}}14,stroke:{{security}},color:{{security}},stroke-dasharray:5 4
+  classDef vi fill:{{database}}1f,stroke:{{database}},color:{{ink}}
+  class l0,l1 ex
+  class l2 gr
+  class gate rs
+  class r0,r1,r2 vi
+</script>
+
+<script type="text/mermaid" id="d3">
+flowchart TD
+  q{需要维护状态}
+  q -->|多阶段交付| c[复杂任务]
+  q -->|跨模块职责| c
+  q -->|重要未知项| c
+  q -->|都不命中| s[局部任务]
+  c --> c1[Plan 范围与验收编号]
+  c --> c2[Progress 唯一状态]
+  s --> s1[Commit 正文写证据]
+  classDef cy fill:{{cloud}}1f,stroke:{{cloud}},color:{{ink}}
+  classDef vi fill:{{database}}1f,stroke:{{database}},color:{{ink}}
+  classDef ex fill:{{external}}14,stroke:{{dim}},color:{{muted}}
+  class q cy
+  class c,c1,c2 vi
+  class s,s1 ex
+</script>
+
+<script type="text/mermaid" id="d4">
+flowchart LR
+  r[设计检查] --> a[目标与完成条件] & b[入口与状态流转] & c[职责与实际接入] & d[取舍与最小调用链]
+  a & b & c & d --> p[同一份 Plan]
+  classDef fr fill:{{frontend}}1f,stroke:{{frontend}},color:{{ink}}
+  classDef vi fill:{{database}}1f,stroke:{{database}},color:{{ink}}
+  class r,a,b,c,d fr
+  class p vi
+</script>
+
+<script type="text/mermaid" id="d6">
+gitGraph
+  commit id: "基线"
+  branch "feat/topic"
+  commit id: "实现"
+  commit id: "测试"
+  commit id: "文档"
+  checkout main
+  merge "feat/topic" tag: "评审通过"
+</script>
+
+<script type="text/mermaid" id="d7">
+sequenceDiagram
+  autonumber
+  participant A as 主 Agent
+  participant W as 工作区
+  participant S as 暂存区
+  participant C as 本地仓库
+  A->>W: 同步正式文档
+  A->>W: 更新 CHANGELOG
+  A->>S: 逐个文件暂存
+  A->>S: 检查暂存差异
+  A->>C: 创建提交
+  C-->>A: 提交成功
+</script>
+
+<script type="text/mermaid" id="d8">
+stateDiagram-v2
+  direction LR
+  state "规划中" as s1
+  state "待确认" as s2
+  state "进行中" as s3
+  state "阻塞" as s4
+  state "已完成" as s5
+  state "已取消" as s6
+  [*] --> s1
+  s1 --> s2
+  s2 --> s3
+  s3 --> s4
+  s4 --> s3
+  s3 --> s5
+  s3 --> s6
+  s5 --> [*]
+  s6 --> [*]
+</script>
+
+<script type="text/mermaid" id="d9">
+flowchart LR
+  s1["选定位置<br/>用户级 或 项目级"] --> s2["复制目录<br/>含 references"] --> s3["合并规则<br/>改写旧条款"] --> s4["核对与灰度<br/>五项约定 两个任务"]
+  classDef fr fill:{{frontend}}1f,stroke:{{frontend}},color:{{ink}}
+  classDef gr fill:{{backend}}1f,stroke:{{backend}},color:{{ink}}
+  classDef vi fill:{{database}}1f,stroke:{{database}},color:{{ink}}
+  class s1,s2 fr
+  class s3 gr
+  class s4 vi
+</script>
+
+<script type="text/mermaid" id="d10">
+flowchart LR
+  r[技能根目录] --> a[git-small-project-workflow]
+  a --> s[SKILL.md]
+  a --> ref[references]
+  ref --> t[task-records.md]
+  a --> ev[evals.json]
+  classDef vi fill:{{database}}1f,stroke:{{database}},color:{{ink}}
+  classDef fr fill:{{frontend}}1f,stroke:{{frontend}},color:{{ink}}
+  classDef ex fill:{{external}}14,stroke:{{dim}},color:{{muted}}
+  class r ex
+  class a,s,ref fr
+  class t,ev vi
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var root = document.documentElement;
+  var FONT = '"JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, "Microsoft YaHei", monospace';
+
+  var PALETTE = {
+    dark: {
+      canvas:"#020617", mask:"#0F172A", mask2:"#0B1424", ink:"#FFFFFF", muted:"#94A3B8", dim:"#475569", border:"#1E293B",
+      frontend:"#22D3EE", backend:"#34D399", database:"#A78BFA",
+      cloud:"#FBBF24", security:"#FB7185", messagebus:"#FB923C", external:"#94A3B8"
+    },
+    light: {
+      canvas:"#F5F7FA", mask:"#FFFFFF", mask2:"#FAFBFD", ink:"#0B1220", muted:"#4B5A6E", dim:"#8B9AAC", border:"#E2E8F0",
+      frontend:"#0891B2", backend:"#059669", database:"#7C3AED",
+      cloud:"#B45309", security:"#E11D48", messagebus:"#EA580C", external:"#64748B"
+    }
+  };
+
+  function themeVars(p){
+    return {
+      darkMode: false,
+      background: "transparent",
+      fontFamily: FONT,
+      fontSize: "12px",
+      primaryColor: p.mask,
+      primaryTextColor: p.ink,
+      primaryBorderColor: p.border,
+      secondaryColor: p.mask,
+      tertiaryColor: p.mask,
+      lineColor: p.dim,
+      textColor: p.ink,
+      nodeBorder: p.border,
+      mainBkg: p.mask,
+      clusterBkg: p.mask2,
+      clusterBorder: p.border,
+      edgeLabelBackground: p.canvas,
+      actorBkg: p.mask,
+      actorBorder: p.border,
+      actorTextColor: p.ink,
+      actorLineColor: p.dim,
+      signalColor: p.muted,
+      signalTextColor: p.ink,
+      labelBoxBkgColor: p.mask,
+      labelBoxBorderColor: p.border,
+      labelTextColor: p.ink,
+      loopTextColor: p.ink,
+      noteBkgColor: p.canvas,
+      noteBorderColor: p.border,
+      noteTextColor: p.muted,
+      activationBkgColor: p.mask,
+      activationBorderColor: p.border,
+      sequenceNumberColor: p.canvas,
+      git0: p.frontend,
+      git1: p.backend,
+      git2: p.database,
+      git3: p.cloud,
+      git4: p.messagebus,
+      git5: p.security,
+      git6: p.external,
+      git7: p.muted,
+      gitBranchLabel0: p.canvas,
+      gitBranchLabel1: p.canvas,
+      gitBranchLabel2: p.canvas,
+      gitBranchLabel3: p.canvas,
+      commitLabelColor: p.muted,
+      commitLabelBackground: p.mask,
+      tagLabelColor: p.canvas,
+      tagLabelBackground: p.backend,
+      tagLabelBorder: p.backend,
+      stateBkg: p.mask,
+      stateBorder: p.border,
+      labelColor: p.ink,
+      altBackground: p.canvas,
+      transitionColor: p.dim,
+      transitionLabelColor: p.muted,
+      compositeBackground: p.canvas,
+      compositeBorder: p.border,
+      compositeTitleBackground: p.mask,
+      titleColor: p.ink
+    };
+  }
+
+  function expand(src, p){
+    return src.replace(/\{\{(\w+)\}\}/g, function(m, k){
+      return Object.prototype.hasOwnProperty.call(p, k) ? p[k] : m;
+    });
+  }
+
+  var round = 0;
+  var nodes = [].slice.call(document.querySelectorAll(".diagram"));
+
+  async function draw(){
+    var key = root.getAttribute("data-theme") === "light" ? "light" : "dark";
+    var p = PALETTE[key];
+
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "base",
+      securityLevel: "strict",
+      themeVariables: themeVars(p),
+      flowchart: { htmlLabels: true, curve: "basis", padding: 14, nodeSpacing: 34, rankSpacing: 42, useMaxWidth: true },
+      sequence: { useMaxWidth: true, boxMargin: 8, mirrorActors: false, actorFontSize: 12, messageFontSize: 11, noteFontSize: 11 },
+      gitGraph: { useMaxWidth: true, showCommitLabel: true, mainBranchName: "main", rotateCommitLabel: false },
+      state: { useMaxWidth: true, nodeSpacing: 40, rankSpacing: 40 }
+    });
+
+    var token = ++round;
+    for (var i = 0; i < nodes.length; i++){
+      var el = nodes[i];
+      var src = document.getElementById(el.dataset.src).textContent;
+      var out = await mermaid.render("mmd" + round + "_" + i, expand(src, p));
+      if (token !== round) { return; }
+      el.innerHTML = out.svg;
+      var svg = el.querySelector("svg");
+      if (svg) {
+        var box = svg.getAttribute("viewBox");
+        var size = box ? box.split(/\s+/).map(Number) : null;
+        var natW = size ? size[2] : 0;
+        var natH = size ? size[3] : 0;
+        var limit = natW;
+        if (natW > 0 && natH > 0 && natH / natW < 0.7) { limit = Math.round(natW * 1.35); }
+        svg.removeAttribute("height");
+        svg.style.width = "100%";
+        if (limit > 0) { svg.style.maxWidth = limit + "px"; }
+      }
+    }
+  }
+
+  var btn = document.getElementById("themeBtn");
+  var label = document.getElementById("themeLabel");
+  var KEY = "gsw-theme-2";
+
+  function apply(theme, persist){
+    root.setAttribute("data-theme", theme);
+    label.textContent = theme === "dark" ? "Light" : "Dark";
+    if (persist) { try { localStorage.setItem(KEY, theme); } catch(e){} }
+  }
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch(e){}
+  var asked = new URLSearchParams(location.search).get("theme");
+  if (asked === "dark" || asked === "light") { saved = asked; }
+  if (saved !== "dark" && saved !== "light") { saved = "light"; }
+  apply(saved, false);
+  draw();
+
+  btn.addEventListener("click", function(){
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    apply(next, true);
+    draw();
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    if (e.key === "t" || e.key === "T"){
+      e.preventDefault();
+      btn.click();
+    }
+  });
+
+  var prog = document.getElementById("progress");
+  var ticking = false;
+  window.addEventListener("scroll", function(){
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      prog.style.width = (h > 0 ? (window.scrollY / h) * 100 : 0) + "%";
+      ticking = false;
+    });
+  }, { passive: true });
+
+  var copyBtn = document.getElementById("copyBtn");
+  var promptEl = document.getElementById("promptText");
+  copyBtn.addEventListener("click", function(){
+    var text = promptEl.textContent.replace(/^\n+/, "").replace(/\s+$/, "");
+    var done = function(){
+      copyBtn.textContent = "已复制";
+      copyBtn.classList.add("ok");
+      setTimeout(function(){
+        copyBtn.textContent = "复制";
+        copyBtn.classList.remove("ok");
+      }, 1800);
+    };
+    var fail = function(){
+      copyBtn.textContent = "手动选中复制";
+      setTimeout(function(){ copyBtn.textContent = "复制"; }, 2400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fail);
+    } else {
+      fail();
+    }
+  });
+})();
+</script>
+</body>
+</html>
