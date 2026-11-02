@@ -15,7 +15,7 @@ description: >-
 
 使用者：工程负责人、后续检索这些知识的 Agent 与开发人员。
 
-完成条件：审计范围内每份文档都有一个处理结果；每项修改都有当前代码、测试或文档作为依据；每项建议动作都标明是否需要负责人确认；报告分开列出已经执行的修改与建议动作；全库审计写入 `docs/reports/audit-report.md` 与 `docs/status/audit.md`，指定范围审计写入 `docs/reports/audit-report-partial.md` 并保持全库记录与报告原样；实际修改知识时更新 `docs/reports/memory-updates.md`；产品代码、`AGENTS.md`、Skill 文件没有被修改。
+完成条件：审计范围内每份文档都有一个处理结果；每项修改都有当前代码、测试或文档作为依据；每项建议动作都标明是否需要负责人确认；报告分开列出已经执行的修改与建议动作；全库审计写入 `docs/reports/audit-report.md` 与 `docs/status/audit.md`，指定范围审计写入 `docs/reports/audit-report-partial.md` 并保持全库记录与报告原样；实际修改知识时更新 `docs/reports/memory-updates.md`；结构校验已经运行，或报告写明无法运行的原因；产品代码、`AGENTS.md`、Skill 文件没有被修改。
 
 ## 启动方式
 
@@ -51,6 +51,7 @@ description: >-
 3. **判定处理结果。** 读取 `references/classify.md`。每份文档给出 `Keep`、`Update`、`Consolidate`、`Replace`、`Delete` 中的一个结果，并确定由 Agent 直接执行还是交负责人确认。
 4. **执行可以直接执行的动作。** 按照 `references/classify.md` 的执行权限表处理；需要负责人确认的动作只写入报告。
 5. **写出报告并维护入口。** 读取 `references/report.md`。按照审计范围写入全库报告或指定范围报告，同时输出给使用者；全库审计更新 `docs/status/audit.md`。实际修改知识文件时依照 `project-memory/references/recent.md` 更新最近记忆修改入口。
+6. **校验结构。** 实际修改知识、审计记录或近期入口后，读取 `project-memory/references/verification.md` 并运行 Python 标准库校验；没有 Python 3.10+ 时在报告中写明未运行原因。
 
 ## 边界
 

@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="project-memory-board">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目记忆看板</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-soft: #f8fafc;
+  --ink: #172033;
+  --muted: #64748b;
+  --line: #dbe3ee;
+  --accent: #315efb;
+  --accent-soft: #edf2ff;
+  --good: #087f5b;
+  --good-soft: #e8f8f1;
+  --warn: #a15c00;
+  --warn-soft: #fff5dd;
+  --bad: #c92a3b;
+  --bad-soft: #fff0f1;
+  --shadow: 0 10px 30px rgba(30, 45, 75, .07);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 18px;
+  min-height: 66px; padding: 12px 28px; background: rgba(255,255,255,.96);
+  border-bottom: 1px solid var(--line); backdrop-filter: blur(14px);
+}
+.brand { min-width: max-content; }
+.brand strong { display: block; font-size: 16px; }
+.brand span { color: var(--muted); font-size: 12px; }
+.search { flex: 1; max-width: 620px; margin-left: auto; }
+.search input { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 10px 13px; background: var(--surface-soft); color: var(--ink); }
+.primary, .secondary { border-radius: 8px; padding: 9px 13px; border: 1px solid var(--accent); }
+.primary { background: var(--accent); color: white; }
+.secondary { background: white; color: var(--accent); border-color: var(--line); }
+main { max-width: 1480px; margin: 0 auto; padding: 26px 28px 70px; }
+.onboarding { display: none; text-align: center; padding: 70px 24px; background: var(--surface); border: 1px dashed #aebbd0; border-radius: 14px; }
+.onboarding.visible { display: block; }
+.onboarding h1 { margin: 0 0 12px; font-size: 25px; }
+.onboarding p { max-width: 720px; margin: 0 auto 22px; color: var(--muted); line-height: 1.8; }
+.dashboard { display: none; }
+.dashboard.visible { display: block; }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 16px 18px; box-shadow: var(--shadow); }
+.kpi span { display: block; color: var(--muted); font-size: 12px; }
+.kpi strong { display: block; margin-top: 7px; font-size: 28px; line-height: 1; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.panel-head { padding: 17px 19px; border-bottom: 1px solid var(--line); }
+.panel-head h2 { margin: 0; font-size: 16px; }
+.panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.filters { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)) auto; gap: 9px; padding: 13px 18px; border-bottom: 1px solid var(--line); background: var(--surface-soft); }
+.filters select { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+th { padding: 11px 14px; color: var(--muted); background: var(--surface-soft); text-align: left; font-size: 11px; font-weight: 600; }
+td { padding: 12px 14px; border-top: 1px solid #edf1f6; vertical-align: top; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--accent-soft); }
+.doc-title { display: block; font-weight: 650; }
+.doc-id { display: block; margin-top: 3px; color: var(--muted); font: 11px ui-monospace, monospace; }
+.badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 8px; font-size: 11px; white-space: nowrap; background: var(--surface-soft); border: 1px solid var(--line); }
+.badge.verified, .badge.passed { color: var(--good); background: var(--good-soft); border-color: #bfe8d8; }
+.badge.draft, .badge.unverified { color: var(--warn); background: var(--warn-soft); border-color: #f0dbac; }
+.badge.failed, .badge.superseded { color: var(--bad); background: var(--bad-soft); border-color: #f3c4c9; }
+.scope { max-width: 230px; color: var(--muted); }
+.empty { padding: 42px 20px; text-align: center; color: var(--muted); }
+.side { display: grid; gap: 18px; }
+.side .panel { padding: 18px; }
+.side h2 { margin: 0 0 12px; font-size: 15px; }
+.audit-grid { display: grid; gap: 9px; font-size: 12px; }
+.audit-grid div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #edf1f6; padding-bottom: 8px; }
+.audit-grid span { color: var(--muted); }
+.recent { max-height: 430px; overflow: auto; font-size: 12px; line-height: 1.7; }
+.recent h1, .recent h2, .recent h3 { font-size: 13px; }
+.recent p { margin: 8px 0; }
+.muted { color: var(--muted); }
+.curtain { display: none; position: fixed; inset: 0; z-index: 40; background: rgba(15,23,42,.38); }
+.curtain.open { display: block; }
+.drawer { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(820px, 88vw); background: white; transform: translateX(105%); transition: transform .2s ease; box-shadow: -20px 0 50px rgba(15,23,42,.16); }
+.drawer.open { transform: none; }
+.drawer-head { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid var(--line); }
+.drawer-body { height: calc(100% - 64px); overflow-y: auto; padding: 26px 32px 70px; }
+.drawer-body h1 { margin: 0 0 10px; font-size: 25px; line-height: 1.35; }
+.meta { display: flex; flex-wrap: wrap; gap: 7px; margin: 13px 0 20px; }
+.path { color: var(--muted); font: 12px ui-monospace, monospace; word-break: break-all; }
+.section { margin-top: 25px; }
+.section h2 { margin: 0 0 10px; font-size: 14px; }
+.relations { display: flex; flex-wrap: wrap; gap: 7px; }
+.relation { border: 1px solid var(--line); background: var(--surface-soft); color: var(--accent); border-radius: 7px; padding: 6px 9px; font-size: 12px; }
+.markdown { font-size: 14px; line-height: 1.85; }
+.markdown h1, .markdown h2, .markdown h3 { line-height: 1.4; margin: 24px 0 9px; }
+.markdown h1 { font-size: 21px; }
+.markdown h2 { font-size: 17px; }
+.markdown h3 { font-size: 15px; }
+.markdown p { margin: 9px 0; }
+.markdown pre { overflow-x: auto; padding: 14px; background: #111827; color: #f8fafc; border-radius: 8px; }
+.markdown code { font-family: ui-monospace, "Cascadia Code", monospace; font-size: .92em; }
+.markdown :not(pre) > code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+.markdown ul { padding-left: 22px; }
+.markdown a { color: var(--accent); }
+.error-list { margin: 0 0 18px; padding: 13px 16px; color: var(--bad); background: var(--bad-soft); border-radius: 9px; font-size: 12px; }
+@media (max-width: 1100px) {
+  .kpis { grid-template-columns: repeat(3, 1fr); }
+  .layout { grid-template-columns: 1fr; }
+  .side { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) {
+  .topbar { flex-wrap: wrap; padding: 12px 16px; }
+  .search { order: 3; flex-basis: 100%; }
+  main { padding: 18px 14px 50px; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .side { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr; }
+  .drawer { width: 100vw; }
+  .drawer-body { padding: 22px 18px 60px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><strong id="board-title">项目记忆看板</strong><span id="sync-label">只读投影 · 权威内容以 Markdown 为准</span></div>
+  <div class="search"><input id="search" type="search" placeholder="搜索标题、id、scope 或正文" aria-label="搜索项目知识"></div>
+  <button class="primary" id="connect" type="button">连接本地目录</button>
+</header>
+<main>
+  <section class="onboarding visible" id="onboarding">
+    <h1>连接项目知识</h1>
+    <p>选择仓库根目录、标准 docs 目录或实际知识目录。看板只读取七类长期知识、当前状态、审计记录和最近修改，不读取交接正文，也不需要本地服务器。</p>
+    <button class="primary" id="connect-main" type="button">选择目录</button>
+  </section>
+  <div class="dashboard" id="dashboard">
+    <div class="error-list" id="errors" hidden></div>
+    <section class="kpis" id="kpis"></section>
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-head"><h2>知识目录</h2><p id="result-count">0 份知识</p></div>
+        <div class="filters">
+          <select id="kind-filter" aria-label="按类型筛选"><option value="">全部类型</option></select>
+          <select id="lifecycle-filter" aria-label="按生命周期筛选"><option value="">全部生命周期</option></select>
+          <select id="verification-filter" aria-label="按验证状态筛选"><option value="">全部验证状态</option></select>
+          <button class="secondary" id="reset" type="button">重置筛选</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>知识</th><th>类型</th><th>适用范围</th><th>生命周期</th><th>验证</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="empty" hidden>没有符合当前条件的知识文件</div>
+      </section>
+      <aside class="side">
+        <section class="panel"><h2>审计状态</h2><div class="audit-grid" id="audit"></div></section>
+        <section class="panel"><h2>最近记忆修改</h2><div class="recent markdown" id="recent"></div></section>
+      </aside>
+    </div>
+  </div>
+</main>
+<div class="curtain" id="curtain"></div>
+<aside class="drawer" id="drawer" aria-label="知识详情">
+  <div class="drawer-head"><strong>知识详情</strong><button class="secondary" id="close" type="button">关闭</button></div>
+  <div class="drawer-body" id="detail"></div>
+</aside>
+<script id="embedded-data">
+window.__PROJECT_MEMORY_DATA__ = null;
+</script>
+<script>
+'use strict';
+
+const KIND_DIRS = { rule: 'rules', requirement: 'requirements', decision: 'adr', lesson: 'lessons', procedure: 'howto', map: 'maps', experiment: 'experiments' };
+const KIND_LABELS = { rule: '规则', requirement: '需求', decision: '决定', lesson: '教训', procedure: '操作', map: '地图', experiment: '实验', status: '状态' };
+const LIFECYCLE_LABELS = { draft: '草稿', active: '当前可用', verified: '已验证', superseded: '已替代', archived: '已归档' };
+const VERIFICATION_LABELS = { unverified: '未验证', passed: '执行通过', failed: '执行失败', 'not-applicable': '无需执行' };
+const state = { documents: [], recent: '', audit: {}, errors: [], query: '', kind: '', lifecycle: '', verification: '', dirHandle: null, syncing: false };
+
+const $ = id => document.getElementById(id);
+const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const safeClass = value => String(value ?? '').replace(/[^a-z0-9-]/gi, '');
+const asList = value => Array.isArray(value) ? value : (value == null ? [] : [value]);
+
+function badge(value, labels) {
+  return `<span class="badge ${safeClass(value)}">${escapeHtml(labels[value] || value || '未知')}</span>`;
+}
+
+function renderMarkdown(text) {
+  if (!text) return '<p class="muted">无内容</p>';
+  let value = String(text).replace(/\r\n?/g, '\n');
+  const blocks = [];
+  value = value.replace(/```[\s\S]*?```/g, match => {
+    const code = match.replace(/^```[^\n]*\n?/, '').replace(/```$/, '');
+    blocks.push(`<pre><code>${escapeHtml(code.trim())}</code></pre>`);
+    return `\n@@CODE${blocks.length - 1}@@\n`;
+  });
+  value = escapeHtml(value);
+  value = value.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, href) => {
+    if (/^https?:\/\//i.test(href)) return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    return label;
+  });
+  value = value.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  value = value.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  value = value.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
+  value = value.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
+  value = value.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
+  value = value.replace(/^-\s+(.+)$/gm, '<div>• $1</div>');
+  value = value.split(/\n{2,}/).map(part => {
+    const trimmed = part.trim();
+    if (!trimmed || /^<h[123]>/.test(trimmed) || /^@@CODE/.test(trimmed)) return trimmed;
+    return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
+  }).join('');
+  return value.replace(/@@CODE(\d+)@@/g, (match, index) => blocks[Number(index)]);
+}
+
+function parseScalar(value) {
+  const clean = value.trim();
+  if (clean === '[]') return [];
+  if (clean.startsWith('"')) return JSON.parse(clean);
+  if (clean.startsWith("'")) {
+    if (!clean.endsWith("'") || clean.length < 2) throw new Error('无效单引号字符串');
+    return clean.slice(1, -1).replace(/''/g, "'");
+  }
+  if (/^[\[{|>]/.test(clean)) throw new Error('不支持的内联或块值');
+  return clean;
+}
+
+function parseFrontmatter(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  if (lines[0].trim() !== '---') throw new Error('文件第一行必须是 frontmatter 开始标记 ---');
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---');
+  if (end < 0) throw new Error('frontmatter 缺少结束标记 ---');
+  const data = {};
+  let currentMapping = null;
+  let pendingPath = null;
+  const parentFor = path => {
+    if (path.length === 1) return data;
+    if (data[path[0]] == null) data[path[0]] = {};
+    if (typeof data[path[0]] !== 'object' || Array.isArray(data[path[0]])) throw new Error(`${path[0]} 不能同时作为标量和映射`);
+    return data[path[0]];
+  };
+  for (const [index, line] of lines.slice(1, end).entries()) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    const indentation = line.slice(0, line.length - line.trimStart().length);
+    if (indentation.includes('\t')) throw new Error(`第 ${index + 2} 行使用了 Tab 缩进`);
+    const indent = indentation.length;
+    const clean = line.trim();
+    if (clean.startsWith('- ')) {
+      if (!pendingPath) throw new Error(`第 ${index + 2} 行列表没有所属字段`);
+      const parent = parentFor(pendingPath);
+      const key = pendingPath[pendingPath.length - 1];
+      if (parent[key] == null) parent[key] = [];
+      if (!Array.isArray(parent[key])) throw new Error(`第 ${index + 2} 行的 ${key} 不是列表`);
+      parent[key].push(parseScalar(clean.slice(2)));
+      continue;
+    }
+    const match = clean.match(/^([A-Za-z_][A-Za-z0-9_]*):(?:\s*(.*))?$/);
+    if (!match) throw new Error(`第 ${index + 2} 行不是受支持的字段`);
+    const key = match[1];
+    const value = match[2] || '';
+    let path;
+    if (indent === 0) {
+      path = [key];
+      currentMapping = key;
+    } else if (indent === 2 && currentMapping) {
+      path = [currentMapping, key];
+    } else {
+      throw new Error(`第 ${index + 2} 行缩进超出受支持的 frontmatter 子集`);
+    }
+    const parent = parentFor(path);
+    if (value === '') {
+      parent[key] = null;
+      pendingPath = path;
+    } else {
+      parent[key] = parseScalar(value);
+      pendingPath = null;
+    }
+  }
+  return { data, body: lines.slice(end + 1).join('\n').replace(/^\n+/, '') };
+}
+
+function documentFromText(text, path) {
+  const parsed = parseFrontmatter(text);
+  const titleMatch = parsed.body.match(/^#\s+(.+)$/m);
+  return {
+    id: parsed.data.id || '', kind: parsed.data.kind || '', scope: parsed.data.scope || '',
+    lifecycle: parsed.data.lifecycle || '', verificationState: parsed.data.verification?.state || '',
+    evidence: asList(parsed.data.verification?.evidence), sourceFiles: asList(parsed.data.source_files),
+    related: asList(parsed.data.related), supersedes: asList(parsed.data.supersedes),
+    title: titleMatch ? titleMatch[1].trim() : path.split('/').pop(), path, body: parsed.body
+  };
+}
+
+async function readText(handle) {
+  return (await handle.getFile()).text();
+}
+
+async function optionalDirectory(parent, name) {
+  try { return await parent.getDirectoryHandle(name); } catch { return null; }
+}
+
+async function optionalFile(parent, name) {
+  try { return await parent.getFileHandle(name); } catch { return null; }
+}
+
+async function resolveDocsHandle(root) {
+  const docs = await optionalDirectory(root, 'docs');
+  if (docs) {
+    for (const directory of [...Object.values(KIND_DIRS), 'status']) {
+      if (await optionalDirectory(docs, directory)) return docs;
+    }
+  }
+  return root;
+}
+
+async function scanLocal(root) {
+  const docsRoot = await resolveDocsHandle(root);
+  const documents = [];
+  const errors = [];
+  for (const directory of new Set(Object.values(KIND_DIRS))) {
+    const handle = await optionalDirectory(docsRoot, directory);
+    if (!handle) continue;
+    for await (const entry of handle.values()) {
+      if (entry.kind === 'file' && entry.name.endsWith('.md') && entry.name !== 'README.md') {
+        try { documents.push(documentFromText(await readText(entry), `${directory}/${entry.name}`)); }
+        catch (error) { errors.push(`${directory}/${entry.name}: ${error.message}`); }
+      }
+    }
+  }
+  const status = await optionalDirectory(docsRoot, 'status');
+  const current = status && await optionalFile(status, 'current.md');
+  if (current) {
+    try { documents.push(documentFromText(await readText(current), 'status/current.md')); }
+    catch (error) { errors.push(`status/current.md: ${error.message}`); }
+  }
+  const reports = await optionalDirectory(docsRoot, 'reports');
+  const recentFile = reports && await optionalFile(reports, 'memory-updates.md');
+  const recent = recentFile ? await readText(recentFile) : '';
+  const auditFile = status && await optionalFile(status, 'audit.md');
+  let audit = {};
+  if (auditFile) {
+    try { audit = parseFrontmatter(await readText(auditFile)).data; }
+    catch (error) { errors.push(`status/audit.md: ${error.message}`); }
+  }
+  documents.sort((a, b) => a.title.localeCompare(b.title, 'zh-CN'));
+  return { documents, recent, audit, errors };
+}
+
+function ingest(data) {
+  state.documents = data.documents || [];
+  state.recent = data.recent || '';
+  state.audit = data.audit || {};
+  state.errors = data.errors || [];
+  $('board-title').textContent = data.title || '项目记忆看板';
+  document.title = data.title || '项目记忆看板';
+  $('onboarding').classList.toggle('visible', state.documents.length === 0);
+  $('dashboard').classList.toggle('visible', state.documents.length > 0);
+  $('errors').hidden = state.errors.length === 0;
+  $('errors').innerHTML = state.errors.map(error => `<div>${escapeHtml(error)}</div>`).join('');
+  render();
+}
+
+function renderKpis() {
+  const current = state.documents.filter(doc => ['active', 'verified'].includes(doc.lifecycle)).length;
+  const draft = state.documents.filter(doc => doc.lifecycle === 'draft').length;
+  const failed = state.documents.filter(doc => doc.verificationState === 'failed').length;
+  const due = state.audit.next_due_at && String(state.audit.next_due_at) <= new Date().toISOString().slice(0, 10);
+  const items = [
+    ['知识总数', state.documents.length], ['当前可依据', current], ['待确认草稿', draft],
+    ['验证失败', failed], ['审计状态', due ? '已到期' : (state.audit.next_due_at ? '未到期' : '无基线')]
+  ];
+  $('kpis').innerHTML = items.map(([label, value]) => `<div class="kpi"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
+}
+
+function filteredDocuments() {
+  const query = state.query.toLowerCase();
+  return state.documents.filter(doc => {
+    if (state.kind && doc.kind !== state.kind) return false;
+    if (state.lifecycle && doc.lifecycle !== state.lifecycle) return false;
+    if (state.verification && doc.verificationState !== state.verification) return false;
+    if (!query) return true;
+    return `${doc.title} ${doc.id} ${doc.scope} ${doc.body}`.toLowerCase().includes(query);
+  });
+}
+
+function renderRows() {
+  const documents = filteredDocuments();
+  $('result-count').textContent = `显示 ${documents.length} / ${state.documents.length} 份知识`;
+  $('empty').hidden = documents.length > 0;
+  $('rows').innerHTML = documents.map(doc => `<tr data-doc-id="${escapeHtml(doc.id)}">
+    <td><span class="doc-title">${escapeHtml(doc.title)}</span><span class="doc-id">${escapeHtml(doc.id)}</span></td>
+    <td>${badge(doc.kind, KIND_LABELS)}</td><td class="scope">${escapeHtml(doc.scope)}</td>
+    <td>${badge(doc.lifecycle, LIFECYCLE_LABELS)}</td><td>${badge(doc.verificationState, VERIFICATION_LABELS)}</td>
+  </tr>`).join('');
+}
+
+function renderAudit() {
+  const labels = {
+    last_completed_at: '上次全库审计', next_due_at: '下次审计日期', last_completed_commit: '核对提交',
+    documents_at_last_audit: '基线知识数量', last_report: '最近报告'
+  };
+  const entries = Object.entries(labels).map(([key, label]) => `<div><span>${label}</span><strong>${escapeHtml(state.audit[key] || '无')}</strong></div>`);
+  $('audit').innerHTML = entries.join('');
+}
+
+function render() {
+  renderKpis();
+  renderRows();
+  renderAudit();
+  $('recent').innerHTML = state.recent ? renderMarkdown(state.recent) : '<p class="muted">没有最近修改记录，或当前为元数据模式。</p>';
+}
+
+function relationButtons(ids) {
+  return ids.map(id => {
+    const target = state.documents.find(doc => doc.id === id);
+    return target ? `<button class="relation" data-related-id="${escapeHtml(id)}">${escapeHtml(target.title)}</button>` : `<span class="badge">${escapeHtml(id)}（未找到）</span>`;
+  }).join('');
+}
+
+function openDocument(id) {
+  const doc = state.documents.find(item => item.id === id);
+  if (!doc) return;
+  $('detail').innerHTML = `<h1>${escapeHtml(doc.title)}</h1><div class="path">${escapeHtml(doc.path)} · ${escapeHtml(doc.id)}</div>
+    <div class="meta">${badge(doc.kind, KIND_LABELS)}${badge(doc.lifecycle, LIFECYCLE_LABELS)}${badge(doc.verificationState, VERIFICATION_LABELS)}<span class="badge">${escapeHtml(doc.scope)}</span></div>
+    <section class="section"><h2>关联与替代</h2><div class="relations">${relationButtons([...doc.related, ...doc.supersedes]) || '<span class="muted">无关联记录</span>'}</div></section>
+    <section class="section"><h2>来源文件</h2><div class="path">${doc.sourceFiles.map(escapeHtml).join('<br>') || '无'}</div></section>
+    <section class="section"><h2>验证证据</h2><div class="markdown">${doc.evidence.length ? doc.evidence.map(item => `<p>${escapeHtml(item)}</p>`).join('') : '<p class="muted">无证据或当前为元数据模式</p>'}</div></section>
+    <section class="section"><h2>正文</h2><div class="markdown">${doc.body ? renderMarkdown(doc.body) : '<p class="muted">正文未嵌入；请打开源 Markdown 文件。</p>'}</div></section>`;
+  $('curtain').classList.add('open');
+  $('drawer').classList.add('open');
+  $('detail').scrollTop = 0;
+}
+
+function closeDrawer() {
+  $('curtain').classList.remove('open');
+  $('drawer').classList.remove('open');
+}
+
+async function syncLocal() {
+  if (!state.dirHandle || state.syncing) return;
+  state.syncing = true;
+  $('sync-label').textContent = '正在只读同步…';
+  try {
+    ingest(await scanLocal(state.dirHandle));
+    $('sync-label').textContent = `已连接 · ${state.documents.length} 份知识`;
+  } catch (error) {
+    $('sync-label').textContent = `同步失败：${error.message}`;
+  } finally {
+    state.syncing = false;
+  }
+}
+
+async function connectDirectory() {
+  if (!window.showDirectoryPicker) {
+    alert('当前浏览器不支持本地目录读取。请使用 Chrome / Edge，或生成离线打包看板。');
+    return;
+  }
+  try {
+    state.dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+    await syncLocal();
+  } catch (error) {
+    if (error.name !== 'AbortError') $('sync-label').textContent = `无法连接：${error.message}`;
+  }
+}
+
+function initializeFilters() {
+  for (const [value, label] of Object.entries(KIND_LABELS)) $('kind-filter').insertAdjacentHTML('beforeend', `<option value="${value}">${label}</option>`);
+  for (const [value, label] of Object.entries(LIFECYCLE_LABELS)) $('lifecycle-filter').insertAdjacentHTML('beforeend', `<option value="${value}">${label}</option>`);
+  for (const [value, label] of Object.entries(VERIFICATION_LABELS)) $('verification-filter').insertAdjacentHTML('beforeend', `<option value="${value}">${label}</option>`);
+}
+
+initializeFilters();
+$('connect').addEventListener('click', connectDirectory);
+$('connect-main').addEventListener('click', connectDirectory);
+$('search').addEventListener('input', event => { state.query = event.target.value.trim(); renderRows(); });
+$('kind-filter').addEventListener('change', event => { state.kind = event.target.value; renderRows(); });
+$('lifecycle-filter').addEventListener('change', event => { state.lifecycle = event.target.value; renderRows(); });
+$('verification-filter').addEventListener('change', event => { state.verification = event.target.value; renderRows(); });
+$('reset').addEventListener('click', () => {
+  Object.assign(state, { query: '', kind: '', lifecycle: '', verification: '' });
+  $('search').value = ''; $('kind-filter').value = ''; $('lifecycle-filter').value = ''; $('verification-filter').value = '';
+  renderRows();
+});
+$('rows').addEventListener('click', event => {
+  const row = event.target.closest('[data-doc-id]');
+  if (row) openDocument(row.dataset.docId);
+});
+$('detail').addEventListener('click', event => {
+  const relation = event.target.closest('[data-related-id]');
+  if (relation) openDocument(relation.dataset.relatedId);
+});
+$('close').addEventListener('click', closeDrawer);
+$('curtain').addEventListener('click', closeDrawer);
+window.addEventListener('keydown', event => { if (event.key === 'Escape') closeDrawer(); });
+window.addEventListener('focus', syncLocal);
+setInterval(() => { if (document.hasFocus()) syncLocal(); }, 5000);
+
+if (window.__PROJECT_MEMORY_DATA__) ingest(window.__PROJECT_MEMORY_DATA__);
+</script>
+</body>
+</html>
