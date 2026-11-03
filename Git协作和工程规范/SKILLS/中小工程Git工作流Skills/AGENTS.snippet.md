@@ -36,12 +36,12 @@
 项目没有另行规定且尚无同一任务记录时，默认采用项目根目录下的结构：
 
 ```text
-.scratch/YYYYMMDD-topic/Plan.md
-.scratch/YYYYMMDD-topic/Progress.md
+_scratch/YYYYMMDD-topic/Plan.md
+_scratch/YYYYMMDD-topic/Progress.md
 ```
 
 新任务使用 `Plan.md`、`Progress.md`；已有 `plan.md`、`progress.md` 沿用，不创建第二套大小写版本。
-任务记录是否提交以项目忽略与跟踪规则为准，不能仅凭 `.scratch` 名称推断。
+任务记录是否提交以项目忽略与跟踪规则为准，不能仅凭 `_scratch` 名称推断。
 整体满足 Skill 的归档条件后，默认在同层为原目录名加 `_done_` 前缀，并核对指向旧路径的引用。
 已有明确归档约定时沿用；完成结论以当前状态与实际证据为准，目录标记不代替验收。
 计划写完、阶段完成和会话结束都不等于整个任务完成；后续阶段仍待授权时保持活动目录并注明恢复条件。

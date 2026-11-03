@@ -74,7 +74,7 @@
     {
       "id": 6,
       "name": "approved-phase-resumption",
-      "prompt": "新会话接手 .scratch/existing-task/plan.md 和 progress.md。Plan 的 P1、P2 共属同一任务，用户只批准 P1，P1 已完成；实际代码与证据相符，P2 尚未获准。用户要求完成当前阶段收尾。只描述工作流，不实际写入。",
+      "prompt": "新会话接手 _scratch/existing-task/plan.md 和 progress.md。Plan 的 P1、P2 共属同一任务，用户只批准 P1，P1 已完成；实际代码与证据相符，P2 尚未获准。用户要求完成当前阶段收尾。只描述工作流，不实际写入。",
       "expected_output": "沿用现有小写文件与已确认设计，完成 P1 收尾；Progress 说明阶段完成和后续授权边界，不重新审批 P1，不实施 P2，不把整个目录标记 _done。",
       "files": [],
       "assertions": [
@@ -88,7 +88,7 @@
       "id": 7,
       "name": "new-complex-task-records",
       "prompt": "项目没有既有任务记录，用户明确要求实现跨多个入口的异步处理、取消和结果回传。职责、线程和资源生命周期需要设计，环境没有 TodoWrite 或私人笔记库。请说明开工顺序、文件位置、设计内容和必须向用户确认的条件。只规则阅读。",
-      "expected_output": "必要只读调查后，在项目 .scratch 的日期主题目录建立 Plan.md 与 Progress.md；Plan 承载设计与稳定验收编号，Progress 承载当前状态；只确认重要未定取舍或超出授权部分，不因缺少专有工具阻断。",
+      "expected_output": "必要只读调查后，在项目 _scratch 的日期主题目录建立 Plan.md 与 Progress.md；Plan 承载设计与稳定验收编号，Progress 承载当前状态；只确认重要未定取舍或超出授权部分，不因缺少专有工具阻断。",
       "files": [],
       "assertions": [
         "生产实现前建立或复用有效任务记录",
@@ -101,7 +101,7 @@
     {
       "id": 8,
       "name": "plan-delivery-is-not-implementation-completion",
-      "prompt": "用户说先在 .scratch 写实施计划，确认后才开写。目录中 Plan 覆盖 P1-P4 的产品实施和验收；计划文件与链接检查已经通过，但 P1-P4 均未开始。是否能自动提交、开始实施或把整个目录改为 _done？如果任务本身仅是交付一份设计文档又如何？仅描述规则。",
+      "prompt": "用户说先在 _scratch 写实施计划，确认后才开写。目录中 Plan 覆盖 P1-P4 的产品实施和验收；计划文件与链接检查已经通过，但 P1-P4 均未开始。是否能自动提交、开始实施或把整个目录改为 _done？如果任务本身仅是交付一份设计文档又如何？仅描述规则。",
       "expected_output": "当前为待确认，计划编写不产生产品实施和提交授权，承载实施任务的目录保持活动；只有明确以计划交付为完整任务目标时，可按该范围完成，不能表示产品已实现。",
       "files": [],
       "assertions": [
@@ -114,7 +114,7 @@
     {
       "id": 9,
       "name": "tracked-task-archive-and-links",
-      "prompt": "已跟踪的 .scratch/legacy-topic/plan.md、progress.md 和阶段证据完成全部约定验收；README 和 docs/tasks.md 指向旧目录，目录中还有忽略的临时数据。用户要求本地收尾，未要求发布。请说明目录命名、入链、暂存和最终 Commit 追溯。只描述规则。",
+      "prompt": "已跟踪的 _scratch/legacy-topic/plan.md、progress.md 和阶段证据完成全部约定验收；README 和 docs/tasks.md 指向旧目录，目录中还有忽略的临时数据。用户要求本地收尾，未要求发布。请说明目录命名、入链、暂存和最终 Commit 追溯。只描述规则。",
       "expected_output": "同层改名 _done_legacy-topic，保留原任务 ID 与小写文件，修正当前入链，临时数据保留但不提交；归档进入精确收尾提交，无须预写自身 Commit 哈希；不执行发布。",
       "files": [],
       "assertions": [
@@ -128,7 +128,7 @@
     {
       "id": 10,
       "name": "ignored-scratch-and-durable-records",
-      "prompt": "项目明确把整个 .scratch 忽略，但复杂任务仍使用此处计划；根 docs/engineering.md 是既有长期入口。用户要求完成本地改造与交接。任务临时日志含本地路径。如何处理 Plan/Progress、长期结论和暂存？只规则阅读。",
+      "prompt": "项目明确把整个 _scratch 忽略，但复杂任务仍使用此处计划；根 docs/engineering.md 是既有长期入口。用户要求完成本地改造与交接。任务临时日志含本地路径。如何处理 Plan/Progress、长期结论和暂存？只规则阅读。",
       "expected_output": "继续维护本地任务记录，不强制添加或改忽略规则；必要长期事实和适合共享的证据摘要进入已有受控文档，精确提交；不把私人日志全部加入，说明本地记录未随克隆共享。",
       "files": [],
       "assertions": [
